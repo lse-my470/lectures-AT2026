@@ -1,7 +1,13 @@
-"""Draws sorting_race.mp4 for the slide "Sorting Algorithms Side by Side".
+"""Draws the sorting videos of the week 10 lecture:
+  sorting_bubble.mp4, sorting_selection.mp4, sorting_insertion.mp4, sorting_merge.mp4
+      one algorithm on a random list of 12 items, slowly (slides "... Sort in Action"), without counts,
+      so that they do not give away the answer to the poll before the race
+  sorting_race.mp4
+      all four on the same random list of 20 items, side by side (slide "Sorting Algorithms Side by Side"),
+      with the number of comparisons but without Big-O labels (the time complexity comes later)
 
-Bubble, selection, insertion, and merge sort run on the same random list of 20 items. The first frame
-shows the unsorted list; after that, one frame is one comparison in each panel, so the panels show how many comparisons each algorithm needs.
+The first frame shows the unsorted list; after that, one frame is one comparison, so the race shows how
+many comparisons each algorithm needs.
 The algorithms follow the code on the slides (selection sort moves the largest item to the end).
 Visual idea (bars; red for the items being compared, green once sorted) after the sorting visualiser
 in AlgorithmVisualizer by Mohammad Tamimul Ehsan (MIT License,
@@ -21,7 +27,8 @@ plt.rcParams.update({"font.family": "sans-serif",
                      "font.sans-serif": ["Helvetica Neue", "Arial", "DejaVu Sans"],
                      "font.size": 13})
 HERE = Path(__file__).parent
-N, SEED = 20, 470
+N, SEED = 20, 470                # the race
+N_SINGLE, SEED_SINGLE = 12, 10   # the videos of the single algorithms
 HOLD = 1             # the video stops on its last frame, so no long hold is needed
 
 
@@ -99,13 +106,54 @@ def merge_sort(L):
     yield A[:], set(), set(range(len(A))), set()
 
 
-def main():
+def colour_bars(bars, values, compared, final, part):
+    for idx, (bar, v) in enumerate(zip(bars, values)):
+        bar.set_height(v)
+        if idx in compared:
+            bar.set_color(CLAY)
+        elif idx in final:
+            bar.set_color(GREEN)
+        elif idx in part:
+            bar.set_color(GREEN_LIGHT)
+        else:
+            bar.set_color(GREY)
+
+
+def save(anim, fig, name, fps):
+    writer = FFMpegWriter(fps=fps, codec="libx264", extra_args=["-pix_fmt", "yuv420p", "-movflags", "+faststart"])
+    anim.save(HERE / name, writer=writer, dpi=100, savefig_kwargs={"facecolor": BACKGROUND})
+    plt.close(fig)
+
+
+def single(gen, name):
+    """One algorithm, slowly: no title (the slide has it), no counts."""
+    random.seed(SEED_SINGLE)
+    data = random.sample(range(5, 100), N_SINGLE)
+    run = [(data[:], set(), set(), set())] + list(gen(data))
+    fig, ax = plt.subplots(figsize=(10, 3.4))
+    fig.patch.set_facecolor(BACKGROUND)
+    fig.subplots_adjust(left=0.02, right=0.98, top=0.97, bottom=0.03)
+    ax.set_facecolor(BACKGROUND)
+    ax.set_xlim(-0.7, N_SINGLE - 0.3)
+    ax.set_ylim(0, 102)
+    ax.axis("off")
+    bars = ax.bar(range(N_SINGLE), data, width=0.7, color=GREY)
+
+    def draw(t):
+        colour_bars(bars, *run[min(t, len(run) - 1)])
+        return []
+
+    save(FuncAnimation(fig, draw, frames=len(run) + HOLD, blit=False), fig, name, fps=3)
+    print("saved", name, f"({len(run) - 2} comparisons, {(len(run) + HOLD) / 3:.0f} s)")
+
+
+def race():
     random.seed(SEED)
     data = random.sample(range(5, 100), N)
-    algorithms = [("Bubble sort", "$O(n^2)$", bubble), ("Selection sort", "$O(n^2)$", selection),
-                  ("Insertion sort", "$O(n^2)$", insertion), ("Merge sort", "$O(n \\log n)$", merge_sort)]
+    algorithms = [("Bubble sort", bubble), ("Selection sort", selection),
+                  ("Insertion sort", insertion), ("Merge sort", merge_sort)]
     # frame 0: the unsorted list before any comparison; the last state is the "done" state
-    runs = [[(data[:], set(), set(), set())] + list(f(data)) for _, _, f in algorithms]
+    runs = [[(data[:], set(), set(), set())] + list(f(data)) for _, f in algorithms]
     counts = [len(r) - 2 for r in runs]     # minus the start frame and the "done" state
     frames = max(len(r) for r in runs) + HOLD
 
@@ -113,31 +161,20 @@ def main():
     fig.patch.set_facecolor(BACKGROUND)
     fig.subplots_adjust(left=0.02, right=0.98, top=0.9, bottom=0.04, hspace=0.45, wspace=0.08)
     panels = []
-    for ax, (name, bigo, _) in zip(axes.flat, algorithms):
+    for ax, (name, _) in zip(axes.flat, algorithms):
         ax.set_facecolor(BACKGROUND)
         ax.set_xlim(-0.7, N - 0.3)
         ax.set_ylim(0, 105)
         ax.axis("off")
         bars = ax.bar(range(N), data, width=0.75, color=GREY)
         ax.text(-0.5, 118, name, ha="left", va="bottom", fontsize=15, fontweight="bold", color=TEXT)
-        ax.text(N - 0.5, 118, bigo, ha="right", va="bottom", fontsize=15, color=CLAY)
         counter = ax.text(-0.5, 108, "", ha="left", va="bottom", fontsize=12, color=SECONDARY)
         panels.append((bars, counter))
 
     def draw(t):
         for (bars, counter), run, count in zip(panels, runs, counts):
             step = min(t, len(run) - 1)
-            values, compared, final, part = run[step]
-            for idx, (bar, v) in enumerate(zip(bars, values)):
-                bar.set_height(v)
-                if idx in compared:
-                    bar.set_color(CLAY)
-                elif idx in final:
-                    bar.set_color(GREEN)
-                elif idx in part:
-                    bar.set_color(GREEN_LIGHT)
-                else:
-                    bar.set_color(GREY)
+            colour_bars(bars, *run[step])
             if t >= len(run) - 1:
                 counter.set_text(f"sorted after {count} comparisons")
                 counter.set_color(GREEN)
@@ -148,11 +185,15 @@ def main():
                 counter.set_fontweight("normal")
         return []
 
-    anim = FuncAnimation(fig, draw, frames=frames, blit=False)
-    writer = FFMpegWriter(fps=12, codec="libx264", extra_args=["-pix_fmt", "yuv420p", "-movflags", "+faststart"])
-    anim.save(HERE / "sorting_race.mp4", writer=writer, dpi=100, savefig_kwargs={"facecolor": BACKGROUND})
-    plt.close(fig)
+    save(FuncAnimation(fig, draw, frames=frames, blit=False), fig, "sorting_race.mp4", fps=12)
     print("saved sorting_race.mp4:", dict(zip([a[0] for a in algorithms], counts)), "comparisons,", frames, "frames")
+
+
+def main():
+    for gen, name in [(bubble, "sorting_bubble.mp4"), (selection, "sorting_selection.mp4"),
+                      (insertion, "sorting_insertion.mp4"), (merge_sort, "sorting_merge.mp4")]:
+        single(gen, name)
+    race()
 
 
 if __name__ == "__main__":
