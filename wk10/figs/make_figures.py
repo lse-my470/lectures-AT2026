@@ -5,8 +5,10 @@ It saves the PNG files next to this script:
   binary_search_steps_1-3.png  slide "Binary Search: An Example" (three steps, stacked)
   bubble_sort_pass1.png     slide "Bubble Sort"
   bubble_sort_pass2-4.png   slide "Bubble Sort: All Passes"
-  merge_sort_split.png      slide "Merge Sort: Splitting"
-  merge_sort_example.png    slide "Merge Sort: Merging"
+  merge_sort_plain_0-3.png  slides "Merge Sort: An Example" (stacked: splitting, then one merge level
+                            per image)
+                            and "Merge Sort: The Big Picture" (full)
+  merge_sort_example.png    slide "Time Complexity of Merge Sort"
   merge_steps.png           slide "Merging Two Sorted Lists: Step by Step"
   hash_build_0-4.png        slide "Building the Hash Table" (five steps, stacked)
   hash_idea_1-4.png         slide "The Idea of Hashing" (four steps, stacked)
@@ -161,9 +163,15 @@ def bubble_sort_pass(passnum):
 
 
 # ---------------------------------------------------------------- merge sort
-def merge_sort_example(split_only=False):
-    """The whole merge sort (merge_sort_example.png) or only the splitting half (merge_sort_split.png),
-    at the same scale."""
+def merge_sort_example(split_only=False, annotate=True, merges=None):
+    """Merge sort on [6, 3, 8, 1, 5, 2, 7, 4].
+    annotate=True: the whole sort with levels and steps on the right (merge_sort_example.png, slide
+    "Time Complexity of Merge Sort").
+    annotate=False: without the annotations on the right, on a fixed canvas so that the two images lie on
+    top of each other on the slide "Merge Sort: An Example": merge_sort_plain_<merges>.png with the splitting
+    and the first `merges` merge levels (0 to 3; 3 is the whole sort, also on "Merge Sort: The Big Picture")."""
+    if merges is None:
+        merges = 0 if split_only else 3
     L = [6, 3, 8, 1, 5, 2, 7, 4]
     n = len(L)
     gap = 0.6
@@ -183,14 +191,19 @@ def merge_sort_example(split_only=False):
                   ([1, 2, 3, 4, 5, 6, 7, 8], 8)]
     dy = 1.45
     last_row = 3 if split_only else 6
-    ylim = (-dy * last_row - 0.3, 1.3)
-    fig, ax = new_figure(10, 6.2 * (ylim[1] - ylim[0]) / (dy * 6 + 1.6), (-3.6, max_width + 7.6), ylim)
-    # invisible line over the full width: both figures get the same width, so the same scale on the slides
-    ax.plot([-3.6, max_width + 7.6], [0, 0], color=BACKGROUND, linewidth=0.1, zorder=0)
+    if annotate:
+        ylim = (-dy * last_row - 0.3, 1.3)
+        fig, ax = new_figure(10, 6.2 * (ylim[1] - ylim[0]) / (dy * 6 + 1.6), (-3.6, max_width + 7.6), ylim)
+        # invisible line over the full width: same width (and scale) for split and full figure
+        ax.plot([-3.6, max_width + 7.6], [0, 0], color=BACKGROUND, linewidth=0.1, zorder=0)
+    else:
+        xlim, ylim = (-3.6, max_width + 0.4), (-dy * 6 - 0.3, 1.3)   # same canvas for both steps
+        fig, ax = new_figure(8, 8 * (ylim[1] - ylim[0]) / (xlim[1] - xlim[0]), xlim, ylim)
+        fig.subplots_adjust(left=0, right=1, bottom=0, top=1)
     for r, (values, size) in enumerate(split_rows):
         y = -dy * r
         row(ax, values, size, y, "#FFFFFF", TEXT, TEXT, False)
-    for r, (values, size) in enumerate([] if split_only else merge_rows, start=4):
+    for r, (values, size) in enumerate(merge_rows[:merges], start=4):
         y = -dy * r
         last = size == n
         row(ax, values, size, y, GREEN_TINT if last else "#FFFFFF", GREEN if last else TEXT,
@@ -198,19 +211,27 @@ def merge_sort_example(split_only=False):
     # labels on the left
     for r in range(1, 4):
         ax.text(-0.5, -dy * r + 0.5, "split", ha="right", va="center", color=SECONDARY, fontsize=13)
-    for r in range(4, last_row + 1):
+    for r in range(4, 4 + merges):
         ax.text(-0.5, -dy * r + 0.5, "merge", ha="right", va="center", color=CLAY, fontsize=13,
                 fontweight="bold")
-    # labels on the right
-    xr = max_width + 0.6
-    ax.plot([xr, xr], [-dy * 3, -dy * 1 + 1], color=GREY, linewidth=1.5)
-    ax.text(xr + 0.3, -dy * 2 + 0.5, "3 levels\n= log₂ 8", ha="left", va="center", color=SECONDARY,
-            fontsize=13)
-    for r in range(4, last_row + 1):
-        ax.text(xr + 0.3, -dy * r + 0.5, "8 steps", ha="left", va="center", color=CLAY, fontsize=14)
-    if not split_only:
-        ax.plot([-3.4, max_width + 7.4], [-dy * 3 - 0.22, -dy * 3 - 0.22], color=GREY_TINT, linewidth=2)
-    save(fig, "merge_sort_split.png" if split_only else "merge_sort_example.png")
+    # labels on the right: levels and steps (only in the annotated figure)
+    if annotate:
+        xr = max_width + 0.6
+        ax.plot([xr, xr], [-dy * 3, -dy * 1 + 1], color=GREY, linewidth=1.5)
+        ax.text(xr + 0.3, -dy * 2 + 0.5, "3 levels\n= log₂ 8", ha="left", va="center", color=SECONDARY,
+                fontsize=13)
+        for r in range(4, last_row + 1):
+            ax.text(xr + 0.3, -dy * r + 0.5, "8 steps", ha="left", va="center", color=CLAY, fontsize=14)
+    if merges > 0:
+        right = max_width + (7.4 if annotate else 0.2)
+        ax.plot([-3.4, right], [-dy * 3 - 0.22, -dy * 3 - 0.22], color=GREY_TINT, linewidth=2)
+    if annotate:
+        save(fig, "merge_sort_example.png")
+    else:
+        name = f"merge_sort_plain_{merges}.png"
+        fig.savefig(HERE / name, dpi=200, facecolor=BACKGROUND)   # fixed canvas: no tight bounding box
+        plt.close(fig)
+        print("saved", name)
 
 
 def merge_steps():
@@ -499,8 +520,9 @@ if __name__ == "__main__":
         binary_search_steps(shown)
     for passnum in range(1, 5):
         bubble_sort_pass(passnum)
-    merge_sort_example(split_only=True)
     merge_sort_example()
+    for merges in range(4):
+        merge_sort_example(annotate=False, merges=merges)
     merge_steps()
     for step in range(5):
         hash_build(step)
