@@ -17,3 +17,8 @@ wk5/MY470_wk5_class.ipynb
 wk7/MY470_wk7_lecture_old.ipynb
 wk7/class_drafts/
 
+
+# Week 11: figures from published papers (copyright), shown in the lecture only.
+# The slides link to the papers instead.
+# Any file named like Author_et_al_Year_... in wk11/figs
+wk11/figs/*_et_al_*
