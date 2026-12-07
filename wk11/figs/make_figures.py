@@ -206,7 +206,7 @@ def tree_terms(step):
     """Tree terminology, built up in steps (tree_terms_1-6.png, stacked on the slide; fixed canvas):
     1 root, node, edge; 2 parent, children, siblings; 3 leaves; 4 path; 5 subtree; 6 levels and height.
     Relations are written out ("1: parent of 4 and 5") rather than pointed at, so they are unambiguous."""
-    fig, ax = new_figure(9.6, 5.0, (-1.0, 12.4), (-0.6, 6.4))
+    fig, ax = new_figure(9.6, 5.3, (-1.0, 12.4), (-0.6, 6.8))   # top at 6.8: room for the root node (6.0 + R)
     fig.subplots_adjust(left=0, right=1, bottom=0, top=1)   # fixed canvas without margins
     if step >= 5:   # subtree rooted at 3: shaded area behind the nodes
         ax.add_patch(FancyBboxPatch((5.55, 0.05), 3.35, 4.75, boxstyle="round,pad=0,rounding_size=0.3",
